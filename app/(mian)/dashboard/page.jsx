@@ -4,8 +4,7 @@ import React from 'react'
 import CreateOptions from './_components/CreateOptions';
 import LatestInterviewList from './_components/LatestInterviewList';
 
-import { useUser } from '@/app/provider';
-  function Dashboard() {
+function Dashboard() {
   return (
     <div>
          {/* <WelcomeContainer />   */}

@@ -32,9 +32,11 @@ export function AppSidebar() {
           height={75}
           className="w-[150px] h-[75px]"
         />
-        <Button className="w-full mt-5">
-          <Plus className="w-4 h-4 mr-2" />
-          Create New Interview
+        <Button asChild className="w-full mt-5">
+          <Link href="/dashboard/create-interview">
+            <Plus className="w-4 h-4 mr-2" />
+            Create New Interview
+          </Link>
         </Button>
       </SidebarHeader>
 

@@ -9,6 +9,8 @@
   function ScheduledInterview() {
     const { user } = useUser();
     const [interviewList, setInterviewList] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
 
     useEffect(() => {
       async function GetInterviewList() {
@@ -18,7 +20,14 @@
           .select('jobPosition, duration, interview_id, interview-feedback(userEmail)')
           .eq('userEmail', user?.email)
           .order('id', { ascending: false });
-          setInterviewList(result.data)
+        if (result.error) {
+          console.error("Failed to load scheduled interviews:", result.error)
+          setLoadError(true)
+        } else {
+          setInterviewList(result.data ?? [])
+          setLoadError(false)
+        }
+        setLoading(false)
       }
       GetInterviewList();
     }, [user]);
@@ -28,16 +37,18 @@
         <h2 className='font-bold text-xl'>
           Interview List with candidate feedback
         </h2>
+        {loading && <p role="status" className="text-sm text-gray-500">Loading interviews...</p>}
+        {loadError && <p role="alert" className="text-sm text-red-600">Could not load interviews. Refresh to try again.</p>}
 
         <div>
           {/* <h2 className='font-bold text-xl mb-4'>
             Previously Created Interviews
           </h2> */}
-          {interviewList?.length === 0 && (
+          {!loading && !loadError && interviewList.length === 0 && (
             <div className='flex flex-col gap-2 items-center bg-white p-4 mt-4 rounded-lg border'>
               <Video className='h-8 w-8 text-primary mb-2 p-1.5 bg-blue-50 rounded-md' />
               <h2 className='font-semibold text-base mb-1'>You don't have any interview created</h2>
-              <Button className='text-sm px-4 py-2'>+ Create Interview</Button>
+              <Button asChild className='text-sm px-4 py-2'><a href="/dashboard/create-interview">+ Create Interview</a></Button>
             </div>
           )}
           {interviewList?.length > 0 &&

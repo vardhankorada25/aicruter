@@ -11,7 +11,8 @@ import {useUser} from '@/app/provider'
 function CreateInterview() {
     const router = useRouter();
     const [step, setStep] = useState(1);
-    const [interviewId,setinterviewId]=useState();
+    const [interviewId,setInterviewId]=useState();
+    const [questionCount,setQuestionCount]=useState(0);
     const {user}=useUser();
    const [formData, setFormData] = useState({
     jobPosition: '',
@@ -25,7 +26,6 @@ function CreateInterview() {
             ...prev,
             [field]: value
          }))
-         console.log('Updated formData:', formData);
     }
 
     const onGoToNext = () => {
@@ -44,10 +44,10 @@ function CreateInterview() {
             toast("Moving to next step!");
         }
     }
-    const onCreateLink=(interview_id)=>{
-
-        setinterviewId(interview_id);
-        setStep(step+1);
+    const onCreateLink=(interview_id, count)=>{
+        setInterviewId(interview_id);
+        setQuestionCount(count);
+        setStep(3);
     }
     return (
         <div className='mt-10 px-10 md:px-24 lg:px-44 xl:px-64'> 
@@ -66,7 +66,7 @@ function CreateInterview() {
                 /> :
                 step == 2 ? 
                 <QuestionList formData={formData} onCreateLink={(interview_id)=>onCreateLink(interview_id)}/> : 
-                step==3?<InterviewLink  interview_id={interviewId} formData={formData}/>: null
+                step==3?<InterviewLink interview_id={interviewId} formData={formData} questionCount={questionCount}/>: null
             }
         </div>
     )

@@ -2,8 +2,6 @@ import {
   LayoutDashboard,
   CalendarClock,
   Users2,
-  CreditCard,
-  Settings,
   Code2Icon,
   User2Icon,
   BriefcaseBusinessIcon,
@@ -26,16 +24,6 @@ export const SidebarOptions = [
     icon: Users2,
     path: "/all-interviews"
   },
-  {
-    name: "Billing",
-    icon: CreditCard,
-    path: "/billing"
-  },
-  {
-    name: "Settings",
-    icon: Settings,
-    path: "/settings"
-  }
 ];
 
 
@@ -81,20 +69,20 @@ type:"Technical/Behavioral/Experience/Problem Solving/Leadership"
 }]
 🎯 The goal is to create a structured, relevant, and time-optimized interview plan for a {{jobTitle}} role.`
 
-export const FEEDBACK_PROMPT=`{{conversation}}
-Depends on this Interview Conversation between assitant and user,
-Give me feedback for user interview. Give me rating out of 10 for technical Skills, Communication, Problem Solving, Experince. Also give me summery in 3 lines about the interview and one line to let me know whether is recommanded for hire or not with msg. Give me response in JSON format
+export const FEEDBACK_PROMPT = `Evaluate this interview conversation:
+{{conversation}}
+
+Return only valid JSON with this shape. Rate each skill from 0 to 10, write the summary as a short string, and set recommendation to "YES" or "NO".
 {
-feedback:{
-rating:{
-techicalSkills:5,
-communication:6,
-problemSolving:4,
-experince:7
-},
-summery:<in 3 Line>,
-Recommendation:"",
-RecommendationMsg:""
-}
-}
-`
+  "feedback": {
+    "rating": {
+      "technicalSkills": 0,
+      "communication": 0,
+      "problemSolving": 0,
+      "experience": 0
+    },
+    "summary": "",
+    "recommendation": "NO",
+    "recommendationMessage": ""
+  }
+}`

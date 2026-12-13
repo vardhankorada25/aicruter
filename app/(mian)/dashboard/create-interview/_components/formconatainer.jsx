@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -13,22 +13,12 @@ import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 function FormContainer({onHandleInputChange, GoToNext}) {
          const [interviewType,setinterviewType] =useState([]);
-         useEffect(()=>{
-           if(interviewType)
-           {
-              onHandleInputChange('type', interviewType)
-           }
-         },[interviewType])
          const AddInterviewType = (type) => {
-            const data=interviewType.includes(type)
-            if (!data)
-            {
-                setinterviewType(prev => [...prev, type])
-            }
-            else{
-              const result=interviewType.filter((item) => item !== type);
-              setinterviewType(result)
-            }
+            const nextType = interviewType.includes(type)
+              ? interviewType.filter((item) => item !== type)
+              : [...interviewType, type]
+            setinterviewType(nextType)
+            onHandleInputChange('type', nextType)
         }
   return (
     <div className='p-5 bg-white rounded-2xl'>
@@ -59,15 +49,15 @@ function FormContainer({onHandleInputChange, GoToNext}) {
             <h2 className='text-sm font-medium mb-2'>Interview Type</h2>
             <div className='flex gap-3 flex-wrap mt-2'>
                 {InterviewTypes.map((type, index) => (
-                    <div key={index} className={`flex items-center gap-2 mt-2 bg-white border border-gray-200 rounded-2xl p-2 cursor-pointer hover:bg-secondary ${interviewType.includes(type.tittles)&& 'bg-blue-100 text-primary'} `} onClick={()=>AddInterviewType(type.tittles)}>
+                    <button type="button" key={index} aria-pressed={interviewType.includes(type.tittles)} className={`flex items-center gap-2 mt-2 bg-white border border-gray-200 rounded-2xl p-2 cursor-pointer hover:bg-secondary ${interviewType.includes(type.tittles)&& 'bg-blue-100 text-primary'} `} onClick={()=>AddInterviewType(type.tittles)}>
                     <type.icon className='text-primary' />
                     <span className='text-sm'>{type.tittles}</span>
-                    </div>
+                    </button>
                 ))}
             </div>
         </div>
-        <div className='mt-7 flex justify-end' onClick={()=>GoToNext()}>
-          <Button className='cursor-pointer'>Generate Question <ArrowRight></ArrowRight></Button>
+        <div className='mt-7 flex justify-end'>
+          <Button type="button" className='cursor-pointer' onClick={GoToNext}>Generate Questions <ArrowRight /></Button>
         </div>
     </div>
   )

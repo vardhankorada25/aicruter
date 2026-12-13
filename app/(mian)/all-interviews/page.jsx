@@ -7,6 +7,8 @@ import { useUser } from '@/app/provider';
 import InterviewCard from '../dashboard/_components/InterviewCard'
 function AllInerview() {
  const [interviewList, setInterviewList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const {user}=useUser();
   
   useEffect(() => {
@@ -14,14 +16,20 @@ function AllInerview() {
   }, [user]);
 
   const GetInterviewList=async()=>{
-    let{data:interview,error}=await supabase
+    setLoading(true)
+    const {data:interview,error}=await supabase
      .from('interview')
      .select('*')
      .eq('userEmail',user?.email)
      .order('id',{ascending:false})
-      console.log(interview)
-      setInterviewList(interview)
-
+    if (error) {
+      console.error("Failed to load interviews:", error)
+      setLoadError(true)
+    } else {
+      setInterviewList(interview ?? [])
+      setLoadError(false)
+    }
+    setLoading(false)
   }
   
   return (
@@ -29,14 +37,16 @@ function AllInerview() {
       <h2 className='font-bold text-xl mb-4'>
         Previously Created Interviews
       </h2>
-      {interviewList?.length === 0 && ( 
+      {loading && <p role="status" className="text-sm text-gray-500">Loading interviews...</p>}
+      {loadError && <p role="alert" className="text-sm text-red-600">Could not load interviews. Refresh to try again.</p>}
+      {!loading && !loadError && interviewList.length === 0 && (
         <div className='flex flex-col gap-2 items-center bg-white p-4 mt-4 rounded-lg border'> 
           <Video className='h-8 w-8 text-primary mb-2 p-1.5 bg-blue-50 rounded-md' />
           <h2 className='font-semibold text-base mb-1'>You don't have any interview created</h2>
-          <Button className='text-sm px-4 py-2'>+ Create Interview</Button>
+          <Button asChild className='text-sm px-4 py-2'><a href="/dashboard/create-interview">+ Create Interview</a></Button>
         </div>
       )}
-      {interviewList &&
+      {!loading && interviewList.length > 0 &&
         <div className='grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mt-5'>
             {interviewList.map((interview,index)=>(
                 <InterviewCard interview={interview} key={index}/>

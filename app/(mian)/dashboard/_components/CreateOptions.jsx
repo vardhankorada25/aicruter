@@ -9,9 +9,9 @@ function CreateOptions() {
             <h2 className='font-semibold text-base mb-1'>Create New Interview</h2>
             <p className='text-gray-600 text-sm'>Create AI interviews and schedule with Candidates</p>
         </Link>
-        <div className='bg-white border border-gray-200 rounded-lg p-4'>
+        <div className='bg-white border border-gray-200 rounded-lg p-4 opacity-70' aria-disabled="true">
             <Phone className='p-1.5 text-primary bg-blue-50 rounded-md h-8 w-8 mb-2' />
-            <h2 className='font-semibold text-base mb-1'>Create Phone Screening</h2>
+            <h2 className='font-semibold text-base mb-1'>Create Phone Screening <span className="text-xs font-normal text-gray-500">Coming soon</span></h2>
             <p className='text-gray-600 text-sm'>Schedule phone screening with candidates</p>
         </div>
     </div>

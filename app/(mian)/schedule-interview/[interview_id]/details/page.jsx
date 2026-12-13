@@ -10,6 +10,7 @@ function InterviewDetail() {
     const {interview_id}=useParams();
     const { user } = useUser();
     const [interviewDetail,setInterviewDetail]=useState()
+    const [loadError,setLoadError]=useState(false)
     useEffect(()=>{
       user&&GetInterveiwDetail();
     },[user])
@@ -19,13 +20,19 @@ function InterviewDetail() {
             interview_id,interview-feedback(userEmail,userName,feedback,created_at)`)
         .eq('userEmail', user?.email)
         .eq('interview_id',interview_id)
-        setInterviewDetail(result?.data[0])
+        if (result.error) {
+            console.error("Failed to load interview details:", result.error)
+            setLoadError(true)
+            return
+        }
+        setInterviewDetail(result.data?.[0] ?? null)
     }
   return (
     <div className='mt-5'>
         <h2 className='font-bold text-2xl'>InterviewDetails</h2>
+        {loadError && <p role="alert" className="mt-4 text-red-600">Could not load this interview.</p>}
         <InterveiwDetailsContainer interviewDetail={interviewDetail}/>
-        <CandidateLIst candidateList={GetInterveiwDetail?.['interview-feedback']}/>
+        <CandidateLIst candidateList={interviewDetail?.['interview-feedback'] ?? []}/>
     </div>
   )
 }

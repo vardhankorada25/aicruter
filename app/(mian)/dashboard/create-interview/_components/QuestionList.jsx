@@ -11,7 +11,7 @@ import { v4 as uuidv4 } from 'uuid';
 function QuestionList({ formData , onCreateLink}) {
   const [loading, setLoading] = useState(false);
   const [questionsList, setQuestionsList] = useState(null);
-  const {user}=useUser();
+  const {user, setUser}=useUser();
   const [saveLoading, setSaveLoading] = useState(false);
 
   useEffect(() => {
@@ -23,31 +23,37 @@ function QuestionList({ formData , onCreateLink}) {
   const GenerateQuestionList = async () => {
     setLoading(true);
     try {
-      const result = await axios.post("/api/ai-model", formData);
-      console.log("API Response:", result.data.content);
-      const Content=result.data.content;
-      const FINAL_PROMPT =Content
-        .replace(/```json\n?/g, '')  
-        .replace(/```\n?/g, '')     
-        .replace(/^[^{[]*/, '')     
-        .replace(/[^}\]]*$/, '')     
-        .trim();
-      setQuestionsList(JSON.parse(FINAL_PROMPT).interviewQuestions);
-      console.log("API Response:", result.data);
-      setLoading(false);
+      setQuestionsList(null);
+      const { data } = await axios.post("/api/ai-model", formData);
+      const content = data.content?.replace(/```(?:json)?\s*/gi, '').replace(/```/g, '').trim();
+      const parsed = JSON.parse(content);
+      if (!Array.isArray(parsed.interviewQuestions) || parsed.interviewQuestions.length === 0) {
+        throw new Error("The generated response did not contain interview questions");
+      }
+      setQuestionsList(parsed.interviewQuestions);
     } catch (e) {
-      console.error("Error generating questions:", e.response?.data || e.message);
+      console.error("Error generating questions:", e);
       toast.error("Failed to generate questions. Please try again.");
+    } finally {
       setLoading(false);
     }
   };
-    
 
 
 const onFinish=async ()=>{
+  if (!questionsList?.length || !user?.email) {
+    toast.error("Generate questions and sign in before creating an interview.");
+    return;
+  }
+  const credits = Number(user.credits);
+  if (!Number.isInteger(credits) || credits < 1) {
+    toast.error("You do not have enough credits to create an interview.");
+    return;
+  }
   setSaveLoading(true);
-      const interview_id=uuidv4();
-         const { data, error } = await supabase
+  const interview_id=uuidv4();
+  try {
+         const { error: insertError } = await supabase
           .from('interview')
           .insert([
             { ...formData,
@@ -58,17 +64,30 @@ const onFinish=async ()=>{
           ])
           .select()
 
-          const userUpdate= await supabase
+          if (insertError) throw insertError
+          const { data: updatedUser, error: updateError } = await supabase
               .from('users')
-              .update({ credits: Number(user?.credits)-1 })
-              .eq('email', 'user?.emai')
+              .update({ credits: credits - 1 })
+              .eq('email', user.email)
+              .eq('credits', credits)
               .select()
-
-
-
-          setSaveLoading(false);
-          onCreateLink( interview_id)
-          // console.log(interview_id);
+          if (updateError || !updatedUser?.length) {
+            const { error: rollbackError } = await supabase
+              .from('interview')
+              .delete()
+              .eq('interview_id', interview_id)
+              .eq('userEmail', user.email)
+            if (rollbackError) console.error("Failed to roll back interview after credit update failure:", rollbackError)
+            throw updateError || new Error("Your credits changed. Refresh and try again.")
+          }
+          setUser({ ...user, credits: credits - 1 })
+          onCreateLink(interview_id, questionsList.length)
+  } catch (error) {
+    console.error("Failed to create interview:", error)
+    toast.error("Unable to create the interview. Please try again.")
+  } finally {
+    setSaveLoading(false)
+  }
     }
 
   return (
@@ -89,7 +108,7 @@ const onFinish=async ()=>{
       </div>
     )}
 <div className="flex justify-end mt-10">
-    <Button onClick={() => onFinish()} disabled={saveLoading}>
+    <Button onClick={onFinish} disabled={saveLoading || loading || !questionsList?.length}>
       {saveLoading &&  <Loader2 className='animate-spin '/>}
       Create interview link and Finish</Button>
 </div>

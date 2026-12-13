@@ -16,6 +16,7 @@ function Interview() {
   const [userName, setUserName] = useState('');
   const [userEmail, setUserEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [, setInterviewInfo] = useContext(InterviewDataContext); // Only need setInterviewInfo
   const router = useRouter();
 
@@ -34,13 +35,14 @@ function Interview() {
         .eq('interview_id', interview_id);
       
       if (error || !Interviews || Interviews.length === 0) {
-        toast("Incorrect Interview Link");
-        setLoading(false);
+        setLoadError(true)
         return;
       }
       setInterviewData(Interviews[0]);
+      setLoadError(false)
     } catch (e) {
-      toast("Incorrect Interview Link");
+      console.error("Failed to load interview:", e)
+      setLoadError(true)
     } finally {
       setLoading(false);
     }
@@ -48,34 +50,43 @@ function Interview() {
 
   const onJoinInterview = async () => {
     setLoading(true);
-    let { data: Interviews, error } = await supabase
+    try {
+    const { data: Interviews, error } = await supabase
       .from('interview')
       .select("*")
       .eq('interview_id', interview_id);
 
-    if (error) {
-      console.error("Error fetching full interview data:", error);
-      toast("Failed to join interview. Please try again.");
-      setLoading(false);
-      return;
-    }
+    if (error) throw error
+    if (!Interviews?.[0]) throw new Error("Interview not found")
     
-    // Set the interview information in the global context
-    setInterviewInfo({
-      userName: userName,
-      userEmail: userEmail,
+    const candidateInfo = {
+      userName: userName.trim(),
+      userEmail: userEmail.trim().toLowerCase(),
       interviewData: Interviews[0]
-    });
+    }
+    setInterviewInfo(candidateInfo);
+    sessionStorage.setItem(`candidate-${interview_id}`, JSON.stringify(candidateInfo))
 
-    // Navigate to the start page
     router.push('/interview/' + interview_id + '/start');
-    setLoading(false);
+    } catch (error) {
+      console.error("Failed to join interview:", error)
+      toast.error("Failed to join interview. Please try again.")
+    } finally {
+      setLoading(false)
+    }
   };
 
-  if (loading || !interviewData) {
+  if (loading && !interviewData) {
     return <div className="min-h-screen flex items-center justify-center">
       <Loader2Icon className="animate-spin h-10 w-10 text-blue-500" />
     </div>;
+  }
+
+  if (loadError || !interviewData) {
+    return <div className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 text-center">
+      <h1 className="text-xl font-semibold">This interview link is unavailable</h1>
+      <p className="text-gray-600">Check the link or contact the recruiter for a new invitation.</p>
+    </div>
   }
 
   return (
@@ -103,6 +114,7 @@ function Interview() {
             id="fullname"
             placeholder="e.g. Jhon Smith"
             className="placeholder-gray-400 w-full" onChange={(event) => setUserName(event.target.value)}
+            autoComplete="name" maxLength={120}
           />
         </div>
         <div className="w-full mb-4">
@@ -114,6 +126,7 @@ function Interview() {
             placeholder="e.g. jhon@gmail.com"
             className="placeholder-gray-400 w-full" onChange={(event) => setUserEmail(event.target.value)}
             type="email"
+            autoComplete="email" maxLength={254}
           />
         </div>
         <div className="w-full bg-blue-100 border-l-4 border-blue-400 rounded-lg p-4 mb-6 text-sm">
@@ -124,7 +137,7 @@ function Interview() {
             <li>- Find a Quiet place for interview</li>
           </ul>
         </div>
-        <Button className="mt-0 w-full font-bold flex items-center justify-center gap-2 h-12 bg-blue-400 hover:bg-blue-500" disabled={loading || !userName || !userEmail}
+        <Button className="mt-0 w-full font-bold flex items-center justify-center gap-2 h-12 bg-blue-400 hover:bg-blue-500" disabled={loading || !userName.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail.trim())}
           onClick={onJoinInterview}>
           <Video className="mr-2" /> {loading && <Loader2Icon className="animate-spin" />} Join Interview
         </Button>

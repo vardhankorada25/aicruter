@@ -3,7 +3,11 @@ import moment from 'moment/moment'
 import React from 'react'
 
 function InterveiwDetailsContainer({interviewDetail}) {
-     console.log(interviewDetail?.questionList)
+     const interviewTypes = Array.isArray(interviewDetail?.type)
+       ? interviewDetail.type
+       : typeof interviewDetail?.type === 'string'
+         ? (() => { try { return JSON.parse(interviewDetail.type) } catch { return [interviewDetail.type] } })()
+         : []
   return (
     <div className='p-5 bg-white rounded-lg mt-5'>
         <h2>{interviewDetail?.jobPosition}</h2>
@@ -16,10 +20,10 @@ function InterveiwDetailsContainer({interviewDetail}) {
                 <h2 className='text-xs text-gray-500'>Created on</h2>
                 <h2 className='flex text-sm font-bold items-center gap-2 '><Calendar className='h-4 w-4'/> {moment(interviewDetail?.created_at).format('MMM DD,yyyy ')}</h2>
             </div>
-            { interviewDetail?.type && 
+            {interviewTypes.length > 0 &&
             <div>
                 <h2 className='text-xs text-gray-500'>Type</h2>
-                <h2 className='flex text-sm font-bold items-center gap-2 '><Clock className='h-4 w-4'/> {JSON.parse(interviewDetail?.type)}</h2>
+                <h2 className='flex text-sm font-bold items-center gap-2 '><Clock className='h-4 w-4'/> {interviewTypes.join(', ')}</h2>
             </div>  
             }
         </div>

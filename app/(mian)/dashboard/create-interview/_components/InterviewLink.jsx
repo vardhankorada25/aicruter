@@ -1,23 +1,22 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import Image from "next/image";
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft,ArrowRight, Calendar, Clock, Copy, List, Mail } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Copy, List, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link'; //
-
-
-
-function InterviewLink({ interview_id, formData }) {
-  console.log(interview_id)
-  const url=process.env.NEXT_PUBLIC_HOST_URL+'/'+interview_id
-  const GetInterviewUrl=()=>{
-     
-     return url;
-  }
+function InterviewLink({ interview_id, formData, questionCount }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    setUrl(new URL(`/interview/${interview_id}`, window.location.origin).toString())
+  }, [interview_id])
   const onCopyLink=async()=>{
-    await navigator.clipboard.writeText(url)
-    toast("Link copied")
+    try {
+      await navigator.clipboard.writeText(url)
+      toast.success("Link copied")
+    } catch {
+      toast.error("Unable to copy the interview link")
+    }
   }
   return (
     <div className=' flex flex-col items-center justify-center mt-10'>
@@ -36,12 +35,12 @@ function InterviewLink({ interview_id, formData }) {
       <div className='w-full p-7 mt-6 rounded-xl bg-white '>
          <div className='flex item-center justify-between'>
             <h2 className='font-bold'>Interview Link</h2>
-            <h2 className='p-1 px-2 text-primary bg-blue-50 rounded-4xl'> Valid for 30 days</h2>
+            <h2 className='p-1 px-2 text-primary bg-blue-50 rounded-4xl'>Share with your candidate</h2>
          </div>
          
           <div className='mt-3 flex gap-3 item-center'>
-            <Input defaultValue={GetInterviewUrl()} disabled={true}/>
-            <Button onClick={()=>onCopyLink()}><Copy/> Copy Link</Button>
+            <Input value={url} readOnly aria-label="Interview link" />
+            <Button onClick={onCopyLink} disabled={!url}><Copy/> Copy Link</Button>
           </div>
           <hr className='my-7' />
           <div className='flex gap-5'>
@@ -49,9 +48,8 @@ function InterviewLink({ interview_id, formData }) {
                   <Clock className='h-4 w-4'/> {formData?.duration} mins
                 </h2>
                 <h2 className='text-sm text-gray-500 flex gap-2 items-center'>
-                  <List className='h-4 w-4'/> {formData?.question?.length} Questions
+                  <List className='h-4 w-4'/> {questionCount} Questions
                 </h2>
-            {/* <h2 className='text-sm tex-gray-500 felx gap-2 item-center'> <Calendar  className='h-4 w-4'/>  {formData?.duration}</h2> */}
           </div>
          
           
@@ -59,9 +57,8 @@ function InterviewLink({ interview_id, formData }) {
          <div className='mt-7 bg-white p-5 rounded-lg w-full '>
             <h2 className='font-bold'>Share Via</h2>
               <div className='flex gap-5'>
-                    <Button variant={'outline'}><Mail/> Email</Button>
-                    <Button variant={'outline'}><Mail/> Slack</Button>
-                    <Button variant={'outline'}><Mail/> Whatsapp</Button>
+                    <Button variant={'outline'} asChild><a href={`mailto:?subject=${encodeURIComponent('AI interview invitation')}&body=${encodeURIComponent(url)}`}><Mail/> Email</a></Button>
+                    <Button variant={'outline'} asChild><a href={`https://wa.me/?text=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer"><Mail/> WhatsApp</a></Button>
               </div>
           </div>
             <div className='flex justify-between mt-6 w-full'>
@@ -72,7 +69,7 @@ function InterviewLink({ interview_id, formData }) {
                     </Link>
                   </Button>
                   <Button asChild>
-                    <Link href="/create-interview">
+                    <Link href="/dashboard/create-interview">
                       Create New Interview
                       <ArrowRight className="ml-2" />
                     </Link>

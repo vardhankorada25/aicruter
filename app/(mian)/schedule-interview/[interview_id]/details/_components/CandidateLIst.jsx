@@ -22,7 +22,12 @@ function CandidateList({ candidateList }) {
             </div>
           </div>
           <div className='flex gap-3 items-center'>
-            <h2 className='text-green-600'>6/10</h2>
+            <h2 className='text-green-600'>{candidate.feedback?.feedback?.rating
+              ? ((Number(candidate.feedback.feedback.rating.technicalSkills || 0)
+                + Number(candidate.feedback.feedback.rating.communication || 0)
+                + Number(candidate.feedback.feedback.rating.problemSolving || 0)
+                + Number(candidate.feedback.feedback.rating.experience || 0)) / 4).toFixed(1)
+              : '—'}/10</h2>
              <CandidateFeedbackDialog  candidate={candidate}/>
           </div>
         </div>
